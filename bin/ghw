@@ -246,6 +246,7 @@ process_bucket_details() {
 # @option --size-to <BYTES> Maximum file size in bytes
 # @flag --full-path Search in full file path instead of just filename
 # @flag --regexp Use regular expressions in keywords
+# @flag -j --json Output raw JSON instead of formatted results
 search() {
     local url="https://buckets.grayhatwarfare.com/api/v2/files"
     local params="keywords=$(url_encode "$argc_keywords")"
@@ -269,6 +270,7 @@ search() {
 # @option -s --start <NUM> Starting offset (default: 0)
 # @option -l --limit <NUM> Number of results to return (default: 10, max: 1000)
 # @option -t --type[aws|gcp|azure] Filter by cloud provider type
+# @flag -j --json Output raw JSON instead of formatted results
 buckets() {
     local url="https://buckets.grayhatwarfare.com/api/v2/buckets"
     local params="keywords=$(url_encode "${argc_keywords:-}")"
@@ -283,6 +285,7 @@ buckets() {
 
 # @cmd Get bucket details and file listing
 # @arg bucket_id! Bucket ID to inspect
+# @flag -j --json Output raw JSON instead of formatted results
 bucket() {
     local url="https://buckets.grayhatwarfare.com/api/v2/buckets/$argc_bucket_id"
     make_request "$url" "" | process_bucket_details
@@ -292,6 +295,7 @@ bucket() {
 # @arg bucket_name! Bucket name (domain) to list files from
 # @option -s --start <NUM> Starting offset (default: 0)
 # @option -l --limit <NUM> Number of results to return (default: 10, max: 1000)
+# @flag -j --json Output raw JSON instead of formatted results
 files() {
     local url="https://buckets.grayhatwarfare.com/api/v2/files"
     local params="buckets=$(url_encode "$argc_bucket_name")"
@@ -472,6 +476,7 @@ OPTIONS:
       --size-to <BYTES>           Maximum file size in bytes
       --full-path                 Search in full file path instead of just filename
       --regexp                    Use regular expressions in keywords
+  -j, --json                      Output raw JSON instead of formatted results
   -h, --help                      Print help
 
 ENVIRONMENTS:
@@ -581,6 +586,17 @@ _argc_parse_search() {
                 argc_regexp=1
             fi
             ;;
+        --json | -j)
+            if [[ "$_argc_item" == *=* ]]; then
+                _argc_die "error: flag \`--json\` don't accept any value"
+            fi
+            _argc_index=$((_argc_index + 1))
+            if [[ -n "${argc_json:-}" ]]; then
+                _argc_die "error: the argument \`--json\` cannot be used multiple times"
+            else
+                argc_json=1
+            fi
+            ;;
         *)
             if _argc_maybe_flag_option "-" "$_argc_item"; then
                 _argc_die "error: unexpected argument \`$_argc_key\` found"
@@ -623,6 +639,7 @@ OPTIONS:
   -s, --start <NUM>  Starting offset (default: 0)
   -l, --limit <NUM>  Number of results to return (default: 10, max: 1000)
   -t, --type <TYPE>  Filter by cloud provider type [possible values: aws, gcp, azure]
+  -j, --json         Output raw JSON instead of formatted results
   -h, --help         Print help
 
 ENVIRONMENTS:
@@ -675,6 +692,17 @@ _argc_parse_buckets() {
                 _argc_die "error: the argument \`--type\` cannot be used multiple times"
             fi
             ;;
+        --json | -j)
+            if [[ "$_argc_item" == *=* ]]; then
+                _argc_die "error: flag \`--json\` don't accept any value"
+            fi
+            _argc_index=$((_argc_index + 1))
+            if [[ -n "${argc_json:-}" ]]; then
+                _argc_die "error: the argument \`--json\` cannot be used multiple times"
+            else
+                argc_json=1
+            fi
+            ;;
         *)
             if _argc_maybe_flag_option "-" "$_argc_item"; then
                 _argc_die "error: unexpected argument \`$_argc_key\` found"
@@ -706,10 +734,14 @@ _argc_usage_bucket() {
     cat <<-'EOF'
 Get bucket details and file listing
 
-USAGE: ghw bucket <BUCKET-ID>
+USAGE: ghw bucket [OPTIONS] <BUCKET-ID>
 
 ARGS:
   <BUCKET-ID>  Bucket ID to inspect
+
+OPTIONS:
+  -j, --json  Output raw JSON instead of formatted results
+  -h, --help  Print help
 
 ENVIRONMENTS:
   GRAYHAT_API_KEY*  Gray Hat Warfare API key
@@ -733,7 +765,21 @@ _argc_parse_bucket() {
             _argc_index=$_argc_len
             break
             ;;
+        --json | -j)
+            if [[ "$_argc_item" == *=* ]]; then
+                _argc_die "error: flag \`--json\` don't accept any value"
+            fi
+            _argc_index=$((_argc_index + 1))
+            if [[ -n "${argc_json:-}" ]]; then
+                _argc_die "error: the argument \`--json\` cannot be used multiple times"
+            else
+                argc_json=1
+            fi
+            ;;
         *)
+            if _argc_maybe_flag_option "-" "$_argc_item"; then
+                _argc_die "error: unexpected argument \`$_argc_key\` found"
+            fi
             argc__positionals+=("$_argc_item")
             _argc_index=$((_argc_index + 1))
             ;;
@@ -771,6 +817,7 @@ ARGS:
 OPTIONS:
   -s, --start <NUM>  Starting offset (default: 0)
   -l, --limit <NUM>  Number of results to return (default: 10, max: 1000)
+  -j, --json         Output raw JSON instead of formatted results
   -h, --help         Print help
 
 ENVIRONMENTS:
@@ -811,6 +858,17 @@ _argc_parse_files() {
                 argc_limit="${_argc_take_args_values[0]:-}"
             else
                 _argc_die "error: the argument \`--limit\` cannot be used multiple times"
+            fi
+            ;;
+        --json | -j)
+            if [[ "$_argc_item" == *=* ]]; then
+                _argc_die "error: flag \`--json\` don't accept any value"
+            fi
+            _argc_index=$((_argc_index + 1))
+            if [[ -n "${argc_json:-}" ]]; then
+                _argc_die "error: the argument \`--json\` cannot be used multiple times"
+            else
+                argc_json=1
             fi
             ;;
         *)
